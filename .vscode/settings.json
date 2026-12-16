@@ -1,0 +1,7 @@
+{
+    "chat.disableAIFeatures": true,
+    "rust-analyzer.check.command": "clippy",
+    "[rust]": {
+        "editor.formatOnSave": true
+    }
+}
