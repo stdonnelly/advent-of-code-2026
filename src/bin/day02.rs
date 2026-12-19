@@ -31,21 +31,24 @@ impl Display for ParseError {
 impl Error for ParseError {}
 
 /// Waypoint for the robot, can be anyone of the 6 colors
+///
+/// Represented as i64 so that the cast to i64 is guaranteed to not have side effects
+#[repr(i64)]
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 enum Waypoint {
-    Red,
-    Orange,
-    Yellow,
-    Green,
-    Blue,
-    Violet,
+    Red = 0,
+    Orange = 1,
+    Yellow = 2,
+    Green = 3,
+    Blue = 4,
+    Violet = 5,
 }
 
 impl TryFrom<char> for Waypoint {
     type Error = std::io::Error;
 
     fn try_from(value: char) -> Result<Self, Self::Error> {
-        match value.into() {
+        match value {
             'r' => Ok(Self::Red),
             'o' => Ok(Self::Orange),
             'y' => Ok(Self::Yellow),
@@ -57,6 +60,14 @@ impl TryFrom<char> for Waypoint {
                 ParseError(format!("Unable to parse character '{c}'")),
             )),
         }
+    }
+}
+
+impl From<Waypoint> for i64 {
+    // Allow as conversions here because this is a safe conversion
+    #[allow(clippy::as_conversions)]
+    fn from(value: Waypoint) -> Self {
+        value as Self
     }
 }
 
@@ -81,7 +92,6 @@ impl TryFrom<String> for WaypointList {
 /// # Errors
 ///
 /// An error will be thrown if there are any issues with parsing or executing the code.
-#[cfg(not(feature = "part2"))]
 fn parse_and_execute<P: AsRef<Path>>(filename: P) -> Result<i64, Box<dyn Error>> {
     // Parse the input
     let waypoints: WaypointList = <Vec<WaypointList> as Parseable<_>>::parse(filename)?
@@ -92,18 +102,36 @@ fn parse_and_execute<P: AsRef<Path>>(filename: P) -> Result<i64, Box<dyn Error>>
     Ok(travel_waypoints(&waypoints))
 }
 
+/// Travel between the waypoints and determine how many moves are needed
 #[cfg(not(feature = "part2"))]
 fn travel_waypoints(waypoints: &WaypointList) -> i64 {
-    todo!();
+    // Counter to count the number of moves
+    let mut count: i64 = 0;
+    // Current waypoint
+    let mut state = &Waypoint::Red;
+
+    for waypoint in &waypoints.0 {
+        // Get the difference
+        let this_count: i64 = Into::<i64>::into(*waypoint).wrapping_sub((*state).into());
+
+        // If the difference is "negative", wrap around.
+        // Otherwise, just use the count itself
+        count = count.saturating_add(if this_count <= 0 {
+            this_count.wrapping_add(6)
+        } else {
+            this_count
+        });
+
+        // Finally, reset the state
+        state = waypoint;
+    }
+
+    count
 }
 
-/// Parse the input file and get the solution
-///
-/// # Errors
-///
-/// An error will be thrown if there are any issues with parsing or executing the code.
+/// Travel between the waypoints and determine how many moves are needed
 #[cfg(feature = "part2")]
-fn parse_and_execute<P: AsRef<Path>>(filename: P) -> Result<i64, Box<dyn Error>> {
+fn travel_waypoints(waypoints: &WaypointList) -> i64 {
     todo!();
 }
 
@@ -131,7 +159,7 @@ mod tests {
                 Waypoint::Blue,
                 Waypoint::Violet,
             ]);
-            assert_eq!(travel_waypoints(waypoints), 11);
+            assert_eq!(travel_waypoints(&waypoints), 11);
         }
 
         #[test]
@@ -144,7 +172,7 @@ mod tests {
                 Waypoint::Orange,
                 Waypoint::Red,
             ]);
-            assert_eq!(travel_waypoints(waypoints), 30);
+            assert_eq!(travel_waypoints(&waypoints), 30);
         }
         #[test]
         fn test_travel_waypoints_vvvvvv() {
@@ -156,7 +184,7 @@ mod tests {
                 Waypoint::Violet,
                 Waypoint::Violet,
             ]);
-            assert_eq!(travel_waypoints(waypoints), 35);
+            assert_eq!(travel_waypoints(&waypoints), 35);
         }
     }
 
