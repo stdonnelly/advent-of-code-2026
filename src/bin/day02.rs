@@ -130,9 +130,22 @@ fn travel_waypoints(waypoints: &WaypointList) -> i64 {
 }
 
 /// Travel between the waypoints and determine how many moves are needed
+///
+/// This one rearranges the waypoints to find the furthest distance possible
 #[cfg(feature = "part2")]
 fn travel_waypoints(waypoints: &WaypointList) -> i64 {
     todo!();
+
+    // 1. Count all the instances of each color.
+    // This will help because the farthest color is always the current color.
+
+    // 2. Order the colors in the longest order:
+    //   a. All reds are first
+    //   b. All violets
+    //   c. All of each color going backwards in order until orange
+    //
+    // This is not necessary beacuse math can be used to determine the pattern without organizing.
+    // Take the number of steps time 6 (the number of steps between same color), then minus some number (possibly the number of colors present?)
 }
 
 #[cfg(test)]
@@ -190,11 +203,49 @@ mod tests {
 
     #[cfg(feature = "part2")]
     mod part2_tests {
+        use super::*;
 
         #[test]
-        #[ignore = "Part 2 not started yet"]
-        fn test_parse_and_execute() {
-            assert_matches!(parse_and_execute("input/day02/test-input.txt"), Ok(-1));
+        fn test_travel_waypoints_rybryb() {
+            let waypoints = WaypointList(vec![
+                Waypoint::Red,
+                Waypoint::Yellow,
+                Waypoint::Blue,
+                Waypoint::Red,
+                Waypoint::Yellow,
+                Waypoint::Blue,
+            ]);
+            assert_eq!(travel_waypoints(&waypoints), 32);
+        }
+
+        #[test]
+        fn test_travel_waypoints_vrvbvg() {
+            let waypoints = WaypointList(vec![
+                Waypoint::Violet,
+                Waypoint::Red,
+                Waypoint::Violet,
+                Waypoint::Blue,
+                Waypoint::Violet,
+                Waypoint::Green,
+            ]);
+            assert_eq!(travel_waypoints(&waypoints), 55);
+        }
+
+        #[test]
+        fn test_travel_waypoints_groovyyoyo() {
+            let waypoints = WaypointList(vec![
+                Waypoint::Green,
+                Waypoint::Red,
+                Waypoint::Orange,
+                Waypoint::Orange,
+                Waypoint::Violet,
+                Waypoint::Yellow,
+                Waypoint::Yellow,
+                Waypoint::Orange,
+                Waypoint::Yellow,
+                Waypoint::Orange,
+            ]);
+            assert_eq!(travel_waypoints(&waypoints), 103);
         }
     }
 }
