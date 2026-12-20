@@ -34,7 +34,7 @@ impl Error for ParseError {}
 ///
 /// Represented as i64 so that the cast to i64 is guaranteed to not have side effects
 #[repr(i64)]
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy, PartialOrd, Ord)]
 enum Waypoint {
     Red = 0,
     Orange = 1,
@@ -130,9 +130,44 @@ fn travel_waypoints(waypoints: &WaypointList) -> i64 {
 }
 
 /// Travel between the waypoints and determine how many moves are needed
+///
+/// This one rearranges the waypoints to find the furthest distance possible
+/// If `waypoints.0.len() > i64::MAX`, a negative number will be returned.
+/// This will never happen, as the computer running this program cannot store an 8EiB input file, let alone load it to memory.
 #[cfg(feature = "part2")]
 fn travel_waypoints(waypoints: &WaypointList) -> i64 {
-    todo!();
+    // Order the colors in the longest order, using a greedy algorithm:
+    // a. All reds are first
+    // b. All violets
+    // c. All of each color going backwards in order until orange
+    //
+    // This is equivalent to the following:
+    // Take the number of steps time 6 (the number of steps between same color), then minus (Red - (next lowest color found) + 6).
+    // Examples:
+    // a. If orange is present, subtract 5.
+    // b. If only red and violet are present, subtract 1.
+
+    let non_red_lowest: Option<&Waypoint> = waypoints
+        .0
+        .iter()
+        // Filter out Red, as that doesn't contribute
+        .filter(|w: &&Waypoint| **w != Waypoint::Red)
+        // Find the next lowest
+        .reduce(|acc: &Waypoint, w: &Waypoint| if w < acc { w } else { acc });
+
+    // Get the input length
+    let input_length: i64 = (waypoints.0.len()).try_into().unwrap_or(-1);
+
+    // Get the length to subtract.
+    let subtract_length: i64 = non_red_lowest.map_or_default(|w| {
+        i64::from(Waypoint::Red)
+            .wrapping_sub((*w).into())
+            .wrapping_add(6)
+    });
+
+    input_length
+        .saturating_mul(6)
+        .saturating_sub(subtract_length)
 }
 
 #[cfg(test)]
@@ -190,11 +225,74 @@ mod tests {
 
     #[cfg(feature = "part2")]
     mod part2_tests {
+        use super::*;
 
         #[test]
-        #[ignore = "Part 2 not started yet"]
-        fn test_parse_and_execute() {
-            assert_matches!(parse_and_execute("input/day02/test-input.txt"), Ok(-1));
+        fn test_travel_waypoints_rybryb() {
+            let waypoints = WaypointList(vec![
+                Waypoint::Red,
+                Waypoint::Yellow,
+                Waypoint::Blue,
+                Waypoint::Red,
+                Waypoint::Yellow,
+                Waypoint::Blue,
+            ]);
+            assert_eq!(travel_waypoints(&waypoints), 32);
+        }
+
+        #[test]
+        fn test_travel_waypoints_vrvbvg() {
+            let waypoints = WaypointList(vec![
+                Waypoint::Violet,
+                Waypoint::Red,
+                Waypoint::Violet,
+                Waypoint::Blue,
+                Waypoint::Violet,
+                Waypoint::Green,
+            ]);
+            assert_eq!(travel_waypoints(&waypoints), 33);
+        }
+
+        #[test]
+        fn test_travel_waypoints_groovyyoyo() {
+            let waypoints = WaypointList(vec![
+                Waypoint::Green,
+                Waypoint::Red,
+                Waypoint::Orange,
+                Waypoint::Orange,
+                Waypoint::Violet,
+                Waypoint::Yellow,
+                Waypoint::Yellow,
+                Waypoint::Orange,
+                Waypoint::Yellow,
+                Waypoint::Orange,
+            ]);
+            assert_eq!(travel_waypoints(&waypoints), 55);
+        }
+
+        #[test]
+        fn test_travel_waypoints_roygbvroygbvroygbv() {
+            let waypoints = WaypointList(vec![
+                Waypoint::Red,
+                Waypoint::Orange,
+                Waypoint::Yellow,
+                Waypoint::Green,
+                Waypoint::Blue,
+                Waypoint::Violet,
+                Waypoint::Red,
+                Waypoint::Orange,
+                Waypoint::Yellow,
+                Waypoint::Green,
+                Waypoint::Blue,
+                Waypoint::Violet,
+                Waypoint::Red,
+                Waypoint::Orange,
+                Waypoint::Yellow,
+                Waypoint::Green,
+                Waypoint::Blue,
+                Waypoint::Violet,
+            ]);
+            assert_eq!(travel_waypoints(&waypoints), 103);
         }
     }
 }
