@@ -146,6 +146,8 @@ fn travel_waypoints(waypoints: &WaypointList) -> i64 {
     //
     // This is not necessary beacuse math can be used to determine the pattern without organizing.
     // Take the number of steps time 6 (the number of steps between same color), then minus some number (possibly the number of colors present?)
+    // The number Red - (next lowest color found) + 6. For example, if orange is present, subtract 5. If only red and violet are present, subtract 1.
+
 }
 
 #[cfg(test)]
