@@ -1,4 +1,4 @@
-use aoc_2026::common::Parseable;
+use aoc_2026::common::{ParseError, Parseable};
 use clap::Parser;
 use std::{collections::HashMap, error::Error, fmt, path::Path};
 
@@ -36,13 +36,13 @@ impl fmt::Display for ArrayIndexOutOfBounds {
 impl Error for ArrayIndexOutOfBounds {}
 
 impl TryFrom<String> for Container {
-    type Error = std::io::Error;
+    type Error = ParseError;
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
         value
             .parse()
             .map(Container)
-            .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+            .map_err(|error| ParseError::with_source(value, error))
     }
 }
 

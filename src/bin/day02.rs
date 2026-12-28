@@ -1,6 +1,6 @@
-use aoc_2026::common::Parseable;
+use aoc_2026::common::{ParseError, Parseable};
 use clap::Parser;
-use std::{error::Error, fmt::Display, io::ErrorKind::InvalidData, path::Path};
+use std::{error::Error, io::ErrorKind, path::Path};
 
 /// Advent of code 2026 day 1 solution
 #[derive(Parser, Debug)]
@@ -18,18 +18,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Error encountered while parsing
-#[derive(Debug)]
-struct ParseError(String);
-
-impl Display for ParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Parse error: {}", self.0)
-    }
-}
-
-impl Error for ParseError {}
-
 /// Waypoint for the robot, can be anyone of the 6 colors
 ///
 /// Represented as i64 so that the cast to i64 is guaranteed to not have side effects
@@ -45,7 +33,7 @@ enum Waypoint {
 }
 
 impl TryFrom<char> for Waypoint {
-    type Error = std::io::Error;
+    type Error = ParseError;
 
     fn try_from(value: char) -> Result<Self, Self::Error> {
         match value {
@@ -55,10 +43,7 @@ impl TryFrom<char> for Waypoint {
             'g' => Ok(Self::Green),
             'b' => Ok(Self::Blue),
             'v' => Ok(Self::Violet),
-            c => Err(std::io::Error::new(
-                InvalidData,
-                ParseError(format!("Unable to parse character '{c}'")),
-            )),
+            c => Err(ParseError::new(c.to_string())),
         }
     }
 }
@@ -76,7 +61,7 @@ impl From<Waypoint> for i64 {
 struct WaypointList(Vec<Waypoint>);
 
 impl TryFrom<String> for WaypointList {
-    type Error = std::io::Error;
+    type Error = ParseError;
 
     fn try_from(value: String) -> Result<Self, Self::Error> {
         value
@@ -97,7 +82,7 @@ fn parse_and_execute<P: AsRef<Path>>(filename: P) -> Result<i64, Box<dyn Error>>
     let waypoints: WaypointList = <Vec<WaypointList> as Parseable<_>>::parse(filename)?
         .into_iter()
         .next()
-        .ok_or_else(|| ParseError("Unable to parse the file because it is empty".to_owned()))?;
+        .ok_or_else(|| std::io::Error::from(ErrorKind::UnexpectedEof))?;
 
     Ok(travel_waypoints(&waypoints))
 }
