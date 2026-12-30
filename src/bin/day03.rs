@@ -76,6 +76,7 @@ fn parse_and_execute<P: AsRef<Path>>(filename: P) -> Result<i64, Box<dyn Error>>
         .flat_map(|(row_index, row)| (0..row.len()).map(move |col_index| (row_index, col_index)))
         // Count the squares of each element
         .map(|(row, col)| count_squares(row, col, &plots))
+        // Get the sum of every count of squares and return
         .reduce(i64::saturating_add)
         .unwrap_or_default())
 }
@@ -84,12 +85,45 @@ fn parse_and_execute<P: AsRef<Path>>(filename: P) -> Result<i64, Box<dyn Error>>
 ///
 /// returns 0 when the plot at `row_index`, `col_index` doesn't exist or is not [`Plot::Tree`]
 fn count_squares(row_index: usize, col_index: usize, plots: &[Vec<Plot>]) -> i64 {
-    if let Some(plot) = plots.get(row_index).and_then(|row| row.get(col_index))
-        && *plot == Plot::Tree
+    // Check if the plot's row exists, the plot exists within that row, and the plot is a tree
+    if let Some(row) = plots.get(row_index)
+        && let Some(&plot) = row.get(col_index)
+        && plot == Plot::Tree
     {
-        todo!()
+        /*The maximum width is the row width - 1 - row_index
+          For example, the maximum width in ".#.", with # being the one we are currently looking at is 1 (".##"), which is 3-1-1.
+          We can omit the "-1" because the range we are iterating below excludes the max itself.
+          The same is true for the height.
+          This means that the following maximums are actually max+1
+        */
+        let max_height = row.len().saturating_sub(col_index);
+        let max_width = plots.len().saturating_sub(row_index);
+        let max_size = max_width.min(max_height);
+
+        // Check every possible square and add together the hits.
+        (1..max_size)
+            .map(|i| i64::from(is_square(row_index, col_index, i, plots)))
+            .reduce(i64::saturating_add)
+            .unwrap_or_default()
+    } else {
+        0
     }
-    0
+}
+
+/// Check if all four corners of a square at (`row_index`, `col_index`) of width `width` in `plots` is [`Plot::Tree`]
+///
+/// This function assumes that the plot at (`row_index`, `col_index`) was already checked, and is a square
+fn is_square(row_index: usize, col_index: usize, width: usize, plots: &[Vec<Plot>]) -> bool {
+    let Some(up_row) = plots.get(row_index) else {
+        return false;
+    };
+    let Some(down_row) = plots.get(row_index.saturating_add(width)) else {
+        return false;
+    };
+
+    up_row.get(col_index.saturating_add(width)) == Some(&Plot::Tree)
+        && down_row.get(col_index) == Some(&Plot::Tree)
+        && down_row.get(col_index.saturating_add(width)) == Some(&Plot::Tree)
 }
 
 #[cfg(test)]
